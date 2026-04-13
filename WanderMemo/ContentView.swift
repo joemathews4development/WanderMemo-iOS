@@ -8,14 +8,21 @@
 import SwiftUI
 
 struct ContentView: View {
+	
+	@Environment(SessionManager.self) var session
+	
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+		Group {
+			if let user = session.user {
+				TabbarView(user: user)
+			} else {
+				LoginView(viewModel: DependencyContainer.shared.makeLoginViewModel())
+			}
+		}
+		.onAppear() {
+			self.session.loadUser()
+		}
+		.navigationBarTitle("WanderMemo")
     }
 }
 
