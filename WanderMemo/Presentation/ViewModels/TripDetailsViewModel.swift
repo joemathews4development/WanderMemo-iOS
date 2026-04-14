@@ -13,6 +13,7 @@
 
 import Foundation
 import Observation
+import CoreLocation
 
 /// A view model that loads and holds details for a specific trip.
 ///
@@ -25,11 +26,23 @@ final class TripDetailsViewModel {
 	/// The loaded trip, if available. `nil` until a successful fetch completes.
 	var trip: Trip? = nil
 	
+	/// The loaded memories. Empty until a successful fetch completes.
+	var memories: [Memory] = []
+	
 	/// The unique identifier of the trip to load.
 	var tripId: String
 	
 	/// Use case that performs the domain logic to retrieve trip details.
 	private let getTripDetailsUseCase: GetTripDetailsUseCase
+	
+	/// Use case that performs the domain logic to retrieve the memory details.
+	private let getMemoriesUseCase: GetMemoriesUseCase
+	
+	///  Camera position for the map view. Default is pointed at Berlin.
+	var mapCameraPosition: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 52.5200, longitude: 13.4050)
+	
+	/// The area around the camera position that is shown in the map view.
+	var zoomMeters: Double = 25000
 	
 	/// Indicates whether a fetch operation is currently in progress.
 	var isLoading = false
@@ -46,8 +59,13 @@ final class TripDetailsViewModel {
 	/// - Parameters:
 	///   - getTripDetailsUseCase: The use case used to fetch trip details.
 	///   - tripId: The identifier of the trip to load.
-	init(getTripDetailsUseCase: GetTripDetailsUseCase, tripId: String) {
+	init(
+		getTripDetailsUseCase: GetTripDetailsUseCase,
+		getMemoriesUseCase: GetMemoriesUseCase,
+		tripId: String
+	) {
 		self.getTripDetailsUseCase = getTripDetailsUseCase
+		self.getMemoriesUseCase = getMemoriesUseCase
 		self.tripId = tripId
 	}
 	
@@ -61,17 +79,27 @@ final class TripDetailsViewModel {
 	/// Threading:
 	/// - The fetch is performed on a background `Task` using Swift concurrency.
 	/// - UI callbacks (`onFailure`) are dispatched to the main actor.
-	func loadTrip() {
+	func loadTripDetails() {
 		Task {
 			defer { isLoading = false }
 			do {
 				isLoading = true
-				trip = try await getTripDetailsUseCase.getTripDetails(of: tripId)
+				async let tripDetails = getTripDetailsUseCase.getTripDetails(of: tripId)
+				async let memories = getMemoriesUseCase.getMemories(of: tripId)
+				let (tripResult, memoriesResult) = try await (tripDetails, memories)
+				self.trip = tripResult
+				self.memories = memoriesResult
+				if let firstCity = self.trip?.cities.first {
+					self.mapCameraPosition = CLLocationCoordinate2D(latitude: firstCity.latitude, longitude: firstCity.longitude)
+				}
 			} catch {
 				print(error)
-				var errorMessage = "Failed to get trips: \(error.localizedDescription)"
+				var errorMessage = "Failed to get trip details: \(error.localizedDescription)"
 				if let tripMapperError = error as? TripMapperError {
 					errorMessage = "Failed to map trips: \(tripMapperError.description)"
+				}
+				if let memoryMapperError = error as? MemoryMapperError {
+					errorMessage = "Failed to map trips: \(memoryMapperError.description)"
 				}
 				await MainActor.run {
 					self.onFailure?(errorMessage)

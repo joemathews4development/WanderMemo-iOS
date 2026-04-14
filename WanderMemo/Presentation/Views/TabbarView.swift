@@ -9,6 +9,9 @@ import SwiftUI
 
 struct TabbarView: View {
 	
+	/// The environment variable for accessing the router.
+	@Environment(Router.self) var router
+	
 	let user: User
 	
 	var body: some View {
@@ -26,7 +29,10 @@ struct TabbarView: View {
 				Text("Users")
 			}
 			Tab("Account", systemImage: "person.crop.circle.fill") {
-				Text("Account")
+				Button("Logout") {
+					UserDefaultsManager.clearAndLogout()
+					router.navigateToLogin()
+				}
 			}
 		}
 		.navigationBarBackButtonHidden(true)
