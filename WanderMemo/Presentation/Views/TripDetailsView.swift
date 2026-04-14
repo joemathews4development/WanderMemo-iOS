@@ -37,7 +37,7 @@ struct TripDetailsView: View {
 					LinearGradient(gradient: Gradient(colors: [.topGradient, .bottomGradient]), startPoint: .topLeading, endPoint: .bottomTrailing)
 				)
 			mapView
-			MemoriesView
+			MemoryTimelineView(memories: viewModel.memories)
 		}
 		.onAppear {
 			viewModel.onFailure = { toast.showToast(message: $0, type: .error) }
@@ -110,11 +110,6 @@ struct TripDetailsView: View {
 		.padding([.bottom, .horizontal], 10)
 	}
 	
-	@ViewBuilder
-	var MemoriesView: some View {
-		Text("Memories")
-	}
-	
 }
 
 #Preview {
@@ -124,4 +119,5 @@ struct TripDetailsView: View {
 		viewModel.trip = Trip.previewTrip1
 		return viewModel
 	}())
+	.environment(ToastManager())
 }
