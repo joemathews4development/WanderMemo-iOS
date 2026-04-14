@@ -29,4 +29,16 @@ enum WanderMemoDateFormatters {
 		return formatter
 	}()
 	
+	/**
+	 A date formatter configured to display date in human readable format.
+	 
+	 This formatter takes the date format `dd MMM yyyy`.
+	 For a given date 25.03.2026, it converts into 25 Mar 2026
+	 */
+	static let humanReadableDateFormatter: DateFormatter = {
+		let formatter = DateFormatter()
+		formatter.dateFormat = "dd MMM yyyy"
+		return formatter
+	}()
+	
 }

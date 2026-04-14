@@ -44,6 +44,10 @@ enum APIEndPoint {
 	/// - Parameter tripId: The unique identifier of the trip to fetch.
 	case loadTripDetails(tripId: String)
 	
+	/// Load memories for a single trip.
+	/// - Parameter tripId: the unique identifier of the trip for which the memories are fetched.
+	case loadMemories(tripId: String)
+	
 }
 
 extension APIEndPoint: Hashable {
@@ -62,6 +66,8 @@ extension APIEndPoint: Hashable {
 				return "/trips"
 			case .loadTripDetails(let tripId):
 				return "/trips/\(tripId)"
+			case .loadMemories(let tripId):
+				return "/memories/\(tripId)/trip"
 		}
 	}
 	
@@ -70,7 +76,7 @@ extension APIEndPoint: Hashable {
 		switch self {
 			case .signup, .login, .createTrip:
 				return .post
-			case .loadUserTrips, .loadTripDetails:
+			default:
 				return .get
 		}
 	}
@@ -79,7 +85,9 @@ extension APIEndPoint: Hashable {
 	/// Return `nil` when no query parameters are required.
 	var queryParameters: [URLQueryItem]? {
 		switch self {
-			case .signup, .login, .loadUserTrips, .createTrip, .loadTripDetails:
+			case .signup:
+				return nil
+			default:
 				return nil
 		}
 	}

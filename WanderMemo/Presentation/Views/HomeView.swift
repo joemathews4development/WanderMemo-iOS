@@ -10,12 +10,19 @@ import MapKit
 
 struct HomeView: View {
 	
+	/// The environment variable for accessing the router.
+	@Environment(Router.self) var router
+	
+	/// The environment variable for accessing the toast.
 	@Environment(ToastManager.self) var toast
 	
+	/// The view model which manages this view.
 	var viewModel: HomeViewModel
 	
+	/// Boolean determining the display of creae trip view.
 	@State private var showingCreateTrip = false
 	
+	/// The camera position for the map view.
 	@State private var cameraPosition: MapCameraPosition = .region(
 		MKCoordinateRegion(
 			center: .init(latitude: 52.5200, longitude: 13.4050),
@@ -59,7 +66,7 @@ struct HomeView: View {
 		}
 		.sheet(isPresented: $showingCreateTrip) {
 			CreateTripView(viewModel: DependencyContainer.shared.makeCreateTripViewModel(reloadData: viewModel.getTrips))
-					}
+		}
 		.loading(viewModel.isLoading, text: "Loading trips...")
     }
 	
@@ -106,6 +113,9 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)
                 }
+				.onTapGesture {
+					router.navigateToTripDetails(tripId: trip.id)
+				}
                 .padding(.bottom, 8)
             }
 		}
