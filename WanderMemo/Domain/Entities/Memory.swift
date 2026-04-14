@@ -50,4 +50,43 @@ struct Memory: Identifiable, Codable {
 	
 	/// The identifier of the trip to which this memory belongs.
 	var trip: String
+	
+	/// Maps coding keys to match the backend API fields.
+	enum CodingKeys: String, CodingKey {
+		case id = "_id"
+		case title, caption, city, medias, type, date, cost, visibility, user, trip
+	}
+	
+}
+
+extension Memory {
+	
+	static let previewMemory1: Memory = .init(
+		id: "1",
+		title: "Beach Day",
+		caption: "A sunny day at the beach with friends.",
+		city: .preview1,
+		medias: ["media1", "media2"],
+		type: .activity,
+		date: Date(),
+		cost: "$10",
+		visibility: .publicOnly,
+		user: "1",
+		trip: "1"
+	)
+	
+	static let previewMemory2: Memory = .init(
+		id: "2",
+		title: "City Tour",
+		caption: "Exploring the city's hidden gems.",
+		city: .preview1,
+		medias: ["media3"],
+		type: .activity,
+		date: Date(),
+		cost: "$0",
+		visibility: .publicOnly,
+		user: "1",
+		trip: "1"
+	)
+	
 }
