@@ -90,6 +90,11 @@ struct TripDetailsView: View {
 			ForEach(viewModel.trip?.cities ?? []) { city in
 				Marker(city.city, coordinate: CLLocationCoordinate2D(latitude: city.latitude, longitude: city.longitude))
 			}
+			ForEach(viewModel.routes.indices, id: \.self) { index in
+				let coordinates = viewModel.routes[index]
+				MapPolyline(coordinates: coordinates)
+					.stroke(.blue, lineWidth: 4)
+			}
 		}
 		.onChange(of: viewModel.mapCameraPosition.latitude, { _, _ in
 			let region = MKCoordinateRegion(

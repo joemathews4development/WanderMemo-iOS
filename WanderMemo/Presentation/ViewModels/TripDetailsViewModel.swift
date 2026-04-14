@@ -38,11 +38,17 @@ final class TripDetailsViewModel {
 	/// Use case that performs the domain logic to retrieve the memory details.
 	private let getMemoriesUseCase: GetMemoriesUseCase
 	
+	/// The service which calculates the route between the cities of the trip.
+	private let routeService = MapKitRouteService()
+	
 	///  Camera position for the map view. Default is pointed at Berlin.
 	var mapCameraPosition: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 52.5200, longitude: 13.4050)
 	
 	/// The area around the camera position that is shown in the map view.
-	var zoomMeters: Double = 25000
+	var zoomMeters: Double = 250000
+	
+	/// The routes between the cities of the trip.
+	var routes: [[CLLocationCoordinate2D]] = []
 	
 	/// Indicates whether a fetch operation is currently in progress.
 	var isLoading = false
@@ -58,6 +64,7 @@ final class TripDetailsViewModel {
 	/// Creates a new instance of the view model.
 	/// - Parameters:
 	///   - getTripDetailsUseCase: The use case used to fetch trip details.
+	///   - getMemoriesUseCase: The use case used to fetch the memories of this trip.
 	///   - tripId: The identifier of the trip to load.
 	init(
 		getTripDetailsUseCase: GetTripDetailsUseCase,
@@ -72,9 +79,9 @@ final class TripDetailsViewModel {
 	/// Loads the trip details for `tripId` asynchronously.
 	///
 	/// Sets `isLoading` to `true` for the duration of the request. On success, assigns the
-	/// resulting `Trip` to `trip`. On failure, constructs a user-presentable error message and
-	/// invokes `onFailure` on the main actor. Errors originating from `TripMapperError` are
-	/// presented with a more specific mapping-related description.
+	/// resulting `Trip` to `trip`. If there are more than one city in the trip, the method to calculate routes is called.
+	/// On failure, constructs a user-presentable error message and invokes `onFailure` on the main actor.
+	/// Errors originating from `TripMapperError` are presented with a more specific mapping-related description.
 	///
 	/// Threading:
 	/// - The fetch is performed on a background `Task` using Swift concurrency.
@@ -89,8 +96,12 @@ final class TripDetailsViewModel {
 				let (tripResult, memoriesResult) = try await (tripDetails, memories)
 				self.trip = tripResult
 				self.memories = memoriesResult
-				if let firstCity = self.trip?.cities.first {
+				if let cities = self.trip?.cities,
+				   let firstCity = cities.first {
 					self.mapCameraPosition = CLLocationCoordinate2D(latitude: firstCity.latitude, longitude: firstCity.longitude)
+					if cities.count > 1 {
+						loadRoutes()
+					}
 				}
 			} catch {
 				print(error)
@@ -104,6 +115,31 @@ final class TripDetailsViewModel {
 				await MainActor.run {
 					self.onFailure?(errorMessage)
 				}
+			}
+		}
+	}
+	
+	/**
+	 Loads the route between the cities of the trip.
+	 
+	 There is no loading spinner for this call as it does not need to notify the user. In case of error finding the route,
+	 the user is not notified, the mapview is simply shown without any routes.
+	 */
+	func loadRoutes() {
+		Task {
+			guard let cities = trip?.cities else { return }
+			var result: [[CLLocationCoordinate2D]] = []
+			do {
+				for i in 0..<(cities.count - 1) {
+					let route = try await routeService.getRoute(
+						from: CLLocationCoordinate2D(latitude: cities[i].latitude, longitude: cities[i].longitude),
+						to: CLLocationCoordinate2D(latitude: cities[i+1].latitude, longitude: cities[i+1].longitude)
+					)
+					result.append(route)
+				}
+				self.routes = result
+			} catch {
+				print(error)
 			}
 		}
 	}
