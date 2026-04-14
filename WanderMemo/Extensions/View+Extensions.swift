@@ -29,6 +29,8 @@ struct RouterViewModifier: ViewModifier {
 					LoginView(viewModel: DependencyContainer.shared.makeLoginViewModel())
 				case .tabbar(let user):
 					TabbarView(user: user)
+				case .tripDetails(let tripId):
+					TripDetailsView(viewModel: DependencyContainer.shared.makeTripDetailsViewModel(for: tripId))
 			}
 		}
 		.environment(router)
